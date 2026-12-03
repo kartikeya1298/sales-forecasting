@@ -1,0 +1,12 @@
+import pandas as pd, matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt, sys, os
+out=sys.argv[2]; os.makedirs(out,exist_ok=True)
+d=pd.read_csv(sys.argv[1],parse_dates=['date'])
+m=d.set_index('date').sales.resample('MS').sum()
+fig,ax=plt.subplots(2,2,figsize=(12,8))
+m.plot(ax=ax[0,0],title='Monthly total sales (trend + yearly pattern)')
+mo=d.groupby(d.date.dt.month).sales.mean(); mo.plot(kind='bar',ax=ax[0,1],title='Avg daily sales by month')
+dw=d.groupby(d.date.dt.dayofweek).sales.mean(); dw.index=['Mon','Tue','Wed','Thu','Fri','Sat','Sun']; dw.plot(kind='bar',ax=ax[1,0],title='Avg daily sales by weekday')
+st=d.groupby('store').sales.sum().sort_values(); st.plot(kind='barh',ax=ax[1,1],title='Total sales by store')
+plt.tight_layout(); plt.savefig(out+'/step1_eda.png',dpi=110)
+print(d.groupby(d.date.dt.year).sales.sum()); print(mo.round(1)); print(dw.round(1)); print(st)
+it=d.groupby('item').sales.sum().sort_values(); print('top items',it.tail(3).to_dict(),'bottom',it.head(3).to_dict())

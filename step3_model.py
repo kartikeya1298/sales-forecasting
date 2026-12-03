@@ -1,0 +1,15 @@
+import pandas as pd, numpy as np, sys, joblib, lightgbm as lgb
+d=pd.read_csv(sys.argv[1],parse_dates=['date'])
+cut=pd.Timestamp('2017-10-01')
+train=d[d.date<cut]; test=d[d.date>=cut].copy()
+F=['store','item','year','month','dayofweek']
+# Baseline: sales on the same weekday one year earlier (364 days back)
+ly=d[['date','store','item','sales']].copy(); ly['date']=ly.date+pd.Timedelta(days=364)
+test=test.merge(ly.rename(columns={'sales':'baseline'}),on=['date','store','item'],how='left')
+m=lgb.LGBMRegressor(n_estimators=500,learning_rate=0.05,num_leaves=63,verbose=-1)
+m.fit(train[F],train.sales,categorical_feature=['store','item'])
+test['pred']=m.predict(test[F])
+mae=lambda p:np.mean(np.abs(test.sales-p))
+print('rows train',len(train),'test',len(test))
+print('baseline MAE',round(mae(test.baseline),2),'model MAE',round(mae(test.pred),2),'avg sales',round(test.sales.mean(),2))
+joblib.dump(m,sys.argv[2]); test[['date','store','item','sales','baseline','pred']].to_csv(sys.argv[3],index=False)
